@@ -14,7 +14,7 @@ What the columns mean:
 - **Rust source:** the whole program. It reads moves from stdin, draws the board and ends the game. This is the number the project is about: raw bytes, as `wc -c` counts them.
 - **WebAssembly engine:** only the rules, compiled from `wasm/l1.rs` and `wasm/l2.rs` (written out, not golfed). No input and no drawing: `wasm/shell.cjs` does that and is not counted. The two columns measure different things, so don't compare them with each other.
 
-The rule set is [FideLite](https://fidelite.art) ([GitHub](https://github.com/cuneytinann/FideLite)): chess rules in levels, each with a JavaScript arbiter. L2 here is FideLite L2 without its blocked-position detector, called "noblocked" below.
+The rule set is [FideLite](https://fidelite.art) ([GitHub](https://github.com/cuneytinan/FideLite)): chess rules in levels, each with a JavaScript arbiter. L2 here is FideLite L2 without its blocked-position detector, called "noblocked" below.
 
 **Quick start:**
 ```
@@ -219,7 +219,7 @@ Sütunlar:
 - **Rust kaynağı:** programın tamamı. Hamleleri stdin'den okur, tahtayı çizer, oyunu bitirir. Projenin asıl ölçüsü bu: `wc -c`'nin saydığı ham bayt.
 - **WebAssembly motoru:** yalnız kurallar; `wasm/l1.rs` ve `wasm/l2.rs`'ten derlenir (açık yazılmış, golflenmemiş). Girdi ve çizim yok: onları `wasm/shell.cjs` yapar ve sayılmaz. İki sütun farklı şeyleri ölçer, birbiriyle kıyaslanmamalı.
 
-Kural seti [FideLite](https://fidelite.art) ([GitHub](https://github.com/cuneytinann/FideLite)): seviyelere ayrılmış satranç kuralları, her seviyenin bir JavaScript hakemi var. Buradaki L2, FideLite L2'nin kilitli pozisyon dedektörü olmayan hâli; aşağıda "noblocked" deniyor.
+Kural seti [FideLite](https://fidelite.art) ([GitHub](https://github.com/cuneytinan/FideLite)): seviyelere ayrılmış satranç kuralları, her seviyenin bir JavaScript hakemi var. Buradaki L2, FideLite L2'nin kilitli pozisyon dedektörü olmayan hâli; aşağıda "noblocked" deniyor.
 
 **Hızlı başlangıç:**
 ```
