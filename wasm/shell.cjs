@@ -25,7 +25,7 @@ const rl = require('readline').createInterface({ input: process.stdin });
 rl.on('line', line => {
   if (z) return;
   const k = line.toLowerCase() + 'qqqq';
-  const q = j => k.charCodeAt(j) + k.charCodeAt(j + 1) * 16 - 881;
+  const q = j => 'abcdefgh'.indexOf(k[j]) | (k.charCodeAt(j + 1) - 49) << 4;
   const r = x.m(q(0), q(2), { r: 5, b: 6, n: 4 }[k[4]] || 3);
   if (r > 1) z = [, , x.b(T) ? 'W#' : 'B#', 'SM', 'DP', '5R', '75'][r];
   draw();

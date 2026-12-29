@@ -11,4 +11,4 @@ fn main(){let mut s=[0;249];for x in 0..8{s[x]=0x54623645>>x*4&15;s[x+16]=1;s[x+
    ",if z==""&&h(&s){"C!"}else{z});for w in 0..64{let d=w+(w&56)^7<<4-s[9]/2;print!("{} ",b"-PKQNRB..pkqnrb"[s[d]as usize]as char);if w%8>6{print!("{}
    ",d/16+1)}}print!("{}
 
-",if s[9]>0{"h g f e d c b a"}else{"a b c d e f g h"});z==""}{let Some(Ok(k))=L.next()else{break};let k=(k.to_lowercase()+"qqqq").into_bytes();let q=|j:usize|k[j]as i32+k[j+1]as i32*16-881;let(i,f)=(q(0),q(2));if l(&s,i,f){u(&mut s,i,f,match k[4]{114=>5,98=>6,110=>4,_=>3});s[9]^=8;z=if!(0..120).any(|i|(0..120).any(|f|l(&s,i,f))){if!h(&s){"SM"}else if s[9]>0{"W#"}else{"B#"}}else{""}}}}
+",if s[9]>0{"h g f e d c b a"}else{"a b c d e f g h"});z==""}{let Some(Ok(k))=L.next()else{break};let k=(k+"qqqq").into_bytes();let[i,f]=[0,2].map(|j|(k[j]&95)as i32%80-65|k[j+1]as i32-49<<4);if l(&s,i,f){u(&mut s,i,f,match k[4]|32{114=>5,98=>6,110=>4,_=>3});s[9]^=8;z=if!(0..120).any(|i|(0..120).any(|f|l(&s,i,f))){if!h(&s){"SM"}else if s[9]>0{"W#"}else{"B#"}}else{""}}}}

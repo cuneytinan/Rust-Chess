@@ -1,14 +1,14 @@
 # rust-golfstack-trying
 
-**Chess with the full rules of movement in golfed Rust: FideLite L1 in 1797 bytes of source, L2 in 2217.**
+**Chess with the full rules of movement in golfed Rust: FideLite L1 in 1782 bytes of source, L2 in 2202.**
 Every move FIDE allows, no move it forbids, and the same screen, byte for byte, as the FideLite JavaScript arbiter.
 
 Golfed means written for the fewest bytes, not for reading. Golfstack: the behaviour is pinned by a reference program, only the size may move, and every step is measured in bytes.
 
 | Version | Rules | Rust source | WebAssembly engine |
 |---|---|---|---|
-| **L1** | all moves, check, castling, en passant, promotion to any piece, mate, stalemate | **1797 B** `l1.rs` | **1490 B** `wasm/l1.wasm` |
-| **L2** (noblocked) | L1 + fivefold repetition, 75-move rule, dead position by material | **2217 B** `l2.rs` | **2151 B** `wasm/l2.wasm` |
+| **L1** | all moves, check, castling, en passant, promotion to any piece, mate, stalemate | **1782 B** `l1.rs` | **1490 B** `wasm/l1.wasm` |
+| **L2** (noblocked) | L1 + fivefold repetition, 75-move rule, dead position by material | **2202 B** `l2.rs` | **2151 B** `wasm/l2.wasm` |
 
 What the columns mean:
 - **Rust source:** the whole program. It reads moves from stdin, draws the board and ends the game. This is the number the project is about: raw bytes, as `wc -c` counts them.
@@ -136,7 +136,7 @@ Piece codes: 1 pawn, 2 king, 3 queen, 4 knight, 5 rook, 6 bishop; Black adds 8. 
 | `0x54623645>>x*4&15` | back rank R N B Q K B N R, one hex digit per file |
 | `0x10030002>>i%112*4&15` | castling bits per file: a 2, e 3, h 1; shifted for colour |
 | `f+(d*3>>2)`, `m+(d*5>>2)` | the rook's square for castling, and where `u` takes the rook from |
-| `k[j]+k[j+1]*16-881` | typed square to number: `'a' + '1'*16` is 881, so `a1` is 0 |
+| `(k[j]&95)%80-65\|k[j+1]-49<<4` | typed square to number, `a1` is 0. `&95` makes the letter upper case, `%80` drops `Q` to `X` below `A`; anything but `a1` to `h8` comes out negative or off the board |
 | `w+(w&56)^7<<4-s[9]/2` | screen cell to square, turned around for Black |
 | `k%2*5+k/3*4`, bishops `o\|=i%15%2+1` | dead-position score; dead when `o<5&&o!=3` |
 
@@ -205,15 +205,15 @@ MIT (see `LICENSE`). The files in `test/ref/` come from FideLite (MIT).
 
 # Türkçe
 
-**Tüm hareket kurallarıyla satranç, golflenmiş Rust ile: FideLite L1 1797 bayt kaynak, L2 2217 bayt.**
+**Tüm hareket kurallarıyla satranç, golflenmiş Rust ile: FideLite L1 1782 bayt kaynak, L2 2202 bayt.**
 FIDE'nin izin verdiği her hamle var, yasakladığı hiçbiri yok; ekran, FideLite JavaScript hakemininkiyle bayt bayt aynı.
 
 Golflenmiş: okunmak için değil, en az bayt için yazılmış. Golfstack: davranışı bir referans program sabitler, yalnız boyut değişir, her adım bayt olarak ölçülür.
 
 | Sürüm | Kurallar | Rust kaynağı | WebAssembly motoru |
 |---|---|---|---|
-| **L1** | bütün hamleler, şah, rok, geçerken alma, her taşa terfi, mat, pat | **1797 B** `l1.rs` | **1490 B** `wasm/l1.wasm` |
-| **L2** (noblocked) | L1 + beşli tekrar, 75 hamle kuralı, malzemeye göre ölü pozisyon | **2217 B** `l2.rs` | **2151 B** `wasm/l2.wasm` |
+| **L1** | bütün hamleler, şah, rok, geçerken alma, her taşa terfi, mat, pat | **1782 B** `l1.rs` | **1490 B** `wasm/l1.wasm` |
+| **L2** (noblocked) | L1 + beşli tekrar, 75 hamle kuralı, malzemeye göre ölü pozisyon | **2202 B** `l2.rs` | **2151 B** `wasm/l2.wasm` |
 
 Sütunlar:
 - **Rust kaynağı:** programın tamamı. Hamleleri stdin'den okur, tahtayı çizer, oyunu bitirir. Projenin asıl ölçüsü bu: `wc -c`'nin saydığı ham bayt.
@@ -327,7 +327,7 @@ Taş kodları: 1 piyon, 2 şah, 3 vezir, 4 at, 5 kale, 6 fil; Siyah'a 8 eklenir.
 | `0x54623645>>x*4&15` | arka sıra R N B Q K B N R, sütun başına bir onaltılık hane |
 | `0x10030002>>i%112*4&15` | sütun başına rok bitleri: a 2, e 3, h 1; renge göre kaydırılır |
 | `f+(d*3>>2)`, `m+(d*5>>2)` | rokta kalenin karesi ve `u`'nun kaleyi aldığı kare |
-| `k[j]+k[j+1]*16-881` | yazılan kareyi sayıya çevirir: `'a' + '1'*16` 881'dir, böylece `a1` 0 olur |
+| `(k[j]&95)%80-65\|k[j+1]-49<<4` | yazılan kareyi sayıya çevirir, `a1` 0'dır. `&95` harfi büyütür, `%80` `Q` ile `X` arasını `A`'nın altına düşürür; `a1`-`h8` dışındaki her şey negatif ya da tahta dışı çıkar |
 | `w+(w&56)^7<<4-s[9]/2` | ekran hücresinden kareye, Siyah için ters |
 | `k%2*5+k/3*4`, filler `o\|=i%15%2+1` | ölü pozisyon puanı; `o<5&&o!=3` ise ölü |
 
