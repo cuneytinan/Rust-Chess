@@ -1,4 +1,4 @@
-# rust-golfstack-trying
+# Rust-Chess
 
 **Chess with the full rules of movement in golfed Rust: FideLite L1 in 1782 bytes of source, L2 in 2202.**
 Every move FIDE allows, no move it forbids, and the same screen, byte for byte, as the FideLite JavaScript arbiter.
@@ -20,7 +20,7 @@ rustc -O l2.rs
 ./l2
 ```
 then type `e2e4` and press Enter. On Windows the program is `l2.exe`; the screen uses ANSI escape codes, which Windows Terminal supports.
-Plain `rustc`, no Cargo, no dependencies. Needs Rust 1.65 or newer (`let ... else`); tested with 1.97.0 in editions 2015 (the default), 2021 and 2024. One warning is expected in every edition (`L` is not snake case).
+Plain `rustc`, no Cargo, no dependencies. Needs Rust 1.65 or newer (`let ... else`); tested with 1.100.1 in editions 2015 (the default), 2018, 2021 and 2024. One warning is expected in every edition (`L` is not snake case).
 
 ## What you see
 
@@ -43,7 +43,7 @@ Plain `rustc`, no Cargo, no dependencies. Needs Rust 1.65 or newer (`let ... els
 - The screen is cleared and the board drawn again after every line, from the side of the player to move: it turns around when Black is to move.
 - `PKQNRB` White, `pkqnrb` Black, `-` empty square.
 - Top line: `C!` when the player to move is in check. L2 also shows `M=`, halfmoves since the last capture or pawn move, and `R=`, how many times the current position has occurred.
-- Input: `e2e4`; promotion `e7e8n` (`r`, `b`, `n`; queen if no letter or any other letter); upper case works too. An illegal or unreadable line is ignored and the board is drawn again.
+- Input: `e2e4`; promotion `e7e8n` (`r`, `b`, `n`; queen if no letter or any other letter); upper case works too. A line that is illegal or does not name two squares from `a1` to `h8` is ignored and the board is drawn again. A line that is not valid UTF-8 ends the program.
 - The game ends with a code in the top line, and the program exits:
 
 | Code | Meaning | L1 | L2 |
@@ -86,6 +86,8 @@ Last run, `test/run.sh 300`:
 | L1, random games until mate or stalemate | 300/300. Endings: B# 33, SM 28, W# 18, cut at 1200 plies 221 |
 | targeted games | 23/23 |
 
+One known difference: the JavaScript builds with typed moves take some texts that are not squares, such as `i1` for `a2`, so they play `i1i3` as `a2a4`. The Rust versions ignore them: of 62,288 such lines, tried in the starting position, neither accepted one.
+
 Random play almost never repeats a position five times, so `5R` comes from the targeted games; the `R=` count itself is compared on every screen of every L2 game.
 
 `oracle.rs` (17 KB) is a test tool, not a readable edition of the golfed code: it stores the state differently and adds perft, FEN, the probe and the random game generator.
@@ -98,7 +100,7 @@ There is no expanded version; this map is meant to do that job.
 
 | Cell | L1 | L2 |
 |---|---|---|
-| `s[8]` | en passant square (8 = none) | same |
+| `s[8]` | en passant square (8 = none; 0 before the first move) | same, 8 from the start |
 | `s[9]` | player to move: 0 White, 8 Black | same |
 | `s[10]` | – | castling rights lost so far (bits 4 to 7) |
 | `s[128 + square]` | touched-square ledger (L1 uses `[i32;249]`) | – |
@@ -132,11 +134,11 @@ Piece codes: 1 pawn, 2 king, 3 queen, 4 knight, 5 rook, 6 bishop; Black adds 8. 
 | `(p-s[9]-1)>>3==0` | piece `p` belongs to the player to move; an empty square fails |
 | `(i\|f)&!119==0` | both squares are on the board |
 | `0x54623645>>x*4&15` | back rank R N B Q K B N R, one hex digit per file |
-| `0x10030002>>i%112*4&15` | castling bits per file: a 2, e 3, h 1; shifted for colour |
+| `0x10030002>>i%112*4&15` | L2, castling bits per file: a 2, e 3, h 1; shifted for colour |
 | `f+(d*3>>2)`, `m+(d*5>>2)` | the rook's square for castling, and where `u` takes the rook from |
 | `(k[j]&95)%80-65\|k[j+1]-49<<4` | typed square to number, `a1` is 0. `&95` makes the letter upper case, `%80` drops `Q` to `X` below `A`; anything but `a1` to `h8` comes out negative or off the board |
 | `w+(w&56)^7<<4-s[9]/2` | screen cell to square, turned around for Black |
-| `k%2*5+k/3*4`, bishops `o\|=i%15%2+1` | dead-position score; dead when `o<5&&o!=3` |
+| `k%2*5+k/3*4`, bishops `o\|=i%15%2+1` | L2, dead-position score; dead when `o<5&&o!=3` |
 
 **Rust golf tricks used:**
 - do-while: `while{draw;z==""}{read and play}`.
@@ -196,7 +198,7 @@ rustc -O l2.rs
 ./l2
 ```
 sonra `e2e4` yazıp Enter. Windows'ta program `l2.exe`; ekran ANSI kaçış kodları kullanır, Windows Terminal bunları destekler.
-Düz `rustc`; Cargo yok, bağımlılık yok. Rust 1.65 ya da üstü gerekir (`let ... else`); 1.97.0 ile 2015 (varsayılan), 2021 ve 2024 sürümlerinde denendi. Her sürümde bir uyarı beklenir (`L` snake case değil).
+Düz `rustc`; Cargo yok, bağımlılık yok. Rust 1.65 ya da üstü gerekir (`let ... else`); 1.100.1 ile 2015 (varsayılan), 2018, 2021 ve 2024 sürümlerinde denendi. Her sürümde bir uyarı beklenir (`L` snake case değil).
 
 ## Ekranda ne var
 
@@ -205,7 +207,7 @@ Düz `rustc`; Cargo yok, bağımlılık yok. Rust 1.65 ya da üstü gerekir (`le
 - Her satırdan sonra ekran temizlenir ve tahta, sırası gelen oyuncunun tarafından yeniden çizilir: sıra Siyah'tayken tahta döner.
 - `PKQNRB` Beyaz, `pkqnrb` Siyah, `-` boş kare.
 - Üst satır: sırası gelen oyuncu şahtaysa `C!`. L2 ayrıca `M=` (son taş alma ya da piyon hamlesinden beri yarım hamle) ve `R=` (bu konumun kaçıncı kez oluştuğu) gösterir.
-- Girdi: `e2e4`; terfi `e7e8n` (`r`, `b`, `n`; harf yoksa ya da başka bir harfse vezir); büyük harf de olur. Yasa dışı ya da okunamayan satır yok sayılır, tahta yeniden çizilir.
+- Girdi: `e2e4`; terfi `e7e8n` (`r`, `b`, `n`; harf yoksa ya da başka bir harfse vezir); büyük harf de olur. Yasa dışı olan ya da `a1` ile `h8` arasında iki kare yazmayan satır yok sayılır, tahta yeniden çizilir. Geçerli UTF-8 olmayan satır programı bitirir.
 - Oyun üst satırda bir kodla biter ve program kapanır:
 
 | Kod | Anlamı | L1 | L2 |
@@ -248,6 +250,8 @@ Son koşu, `test/run.sh 300`:
 | L1, mat ya da pata kadar rastgele oyunlar | 300/300. Bitişler: B# 33, SM 28, W# 18, 1200 yarım hamlede kesilen 221 |
 | hedefli oyunlar | 23/23 |
 
+Bilinen tek fark: hamlenin yazıldığı JavaScript sürümleri kare olmayan bazı yazıları kabul eder, örneğin `i1`'i `a2` sayar; `i1i3` yazınca `a2a4` oynar. Rust sürümleri bunları yok sayar: başlangıç konumunda denenen 62.288 böyle satırın hiçbirini ikisi de kabul etmedi.
+
 Rastgele oyunda bir konum neredeyse hiç beş kez tekrarlanmaz; `5R` hedefli oyunlardan gelir. `R=` sayısı ise her L2 oyununun her ekranında karşılaştırılır.
 
 `oracle.rs` (17 KB) bir test aracı, golflenmiş kodun okunabilir sürümü değil: durumu farklı tutar; perft, FEN, probe ve rastgele oyun üreteci ekler.
@@ -260,7 +264,7 @@ Açılmış bir sürüm yok; bu harita onun işini görsün diye.
 
 | Hücre | L1 | L2 |
 |---|---|---|
-| `s[8]` | geçerken alma karesi (8 = yok) | aynı |
+| `s[8]` | geçerken alma karesi (8 = yok; ilk hamleden önce 0) | aynı, baştan 8 |
 | `s[9]` | sıra: 0 Beyaz, 8 Siyah | aynı |
 | `s[10]` | – | şimdiye kadar kaybedilen rok hakları (bit 4–7) |
 | `s[128 + kare]` | dokunulan kareler defteri (L1 `[i32;249]` kullanır) | – |
@@ -294,11 +298,11 @@ Taş kodları: 1 piyon, 2 şah, 3 vezir, 4 at, 5 kale, 6 fil; Siyah'a 8 eklenir.
 | `(p-s[9]-1)>>3==0` | `p` taşı sırası gelen oyuncunun; boş kare tutmaz |
 | `(i\|f)&!119==0` | iki kare de tahtada |
 | `0x54623645>>x*4&15` | arka sıra R N B Q K B N R, sütun başına bir onaltılık hane |
-| `0x10030002>>i%112*4&15` | sütun başına rok bitleri: a 2, e 3, h 1; renge göre kaydırılır |
+| `0x10030002>>i%112*4&15` | L2, sütun başına rok bitleri: a 2, e 3, h 1; renge göre kaydırılır |
 | `f+(d*3>>2)`, `m+(d*5>>2)` | rokta kalenin karesi ve `u`'nun kaleyi aldığı kare |
 | `(k[j]&95)%80-65\|k[j+1]-49<<4` | yazılan kareyi sayıya çevirir, `a1` 0'dır. `&95` harfi büyütür, `%80` `Q` ile `X` arasını `A`'nın altına düşürür; `a1`-`h8` dışındaki her şey negatif ya da tahta dışı çıkar |
 | `w+(w&56)^7<<4-s[9]/2` | ekran hücresinden kareye, Siyah için ters |
-| `k%2*5+k/3*4`, filler `o\|=i%15%2+1` | ölü pozisyon puanı; `o<5&&o!=3` ise ölü |
+| `k%2*5+k/3*4`, filler `o\|=i%15%2+1` | L2, ölü pozisyon puanı; `o<5&&o!=3` ise ölü |
 
 **Kullanılan Rust golf hileleri:**
 - do-while: `while{çiz;z==""}{oku ve oyna}`.
