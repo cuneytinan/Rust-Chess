@@ -6,7 +6,3 @@
 # Test scripts and data stay LF on every OS.
 *.sh text eol=lf
 *.txt text eol=lf
-
-# Lang
-tools/** linguist-detectable=false
-*.sh linguist-detectable=false
