@@ -58,7 +58,7 @@ games() {
   for s in $(seq 1 "$count"); do
     "$B/oracle" random "$s" "$mode" > "$B/moves"
     run "$ref" < "$B/moves" > "$B/want"
-    end=$(grep -ao 'B#\|W#\|SM\|DP\|5R\|75' "$B/want" | tail -1)
+    end=$(grep -ao '^   \(B#\|W#\|SM\|IM\|3R\|50\)' "$B/want" | tail -1 | tr -d ' ')
     ends[${end:-open}]=$(( ${ends[${end:-open}]:-0} + 1 ))
     for v in "$@"; do
       if run "$v" < "$B/moves" | cmp -s - "$B/want"; then ok[$v]=$(( ${ok[$v]:-0} + 1 ))

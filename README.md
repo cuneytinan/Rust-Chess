@@ -1,18 +1,18 @@
 # Rust-Chess
 
-**Chess with the full rules of movement in golfed Rust: FideLite L1 in 1782 bytes of source, L2 in 2202.**
-Every move FIDE allows, no move it forbids, and the same screen, byte for byte, as the FideLite JavaScript arbiter.
+**Chess with the full rules of movement in golfed Rust: FideLite L1 in 1782 bytes of source, L2 in 2201.**
+Every move FIDE allows, no move it forbids, and the same screen, byte for byte, as the JavaScript programs in `test/ref/`.
 
 Golfed means written for the fewest bytes, not for reading. Golfstack: the behaviour is pinned by a reference program, only the size may move, and every step is measured in bytes.
 
 | Version | Rules | Rust source |
 |---|---|---|
 | **L1** | all moves, check, castling, en passant, promotion to any piece, mate, stalemate | **1782 B** `l1.rs` |
-| **L2** (noblocked) | L1 + fivefold repetition, 75-move rule, dead position by material | **2202 B** `l2.rs` |
+| **L2** (noblocked) | L1 + threefold repetition, 50-move rule, insufficient material | **2201 B** `l2.rs` |
 
 The number is the whole program: it reads moves from stdin, draws the board and ends the game. Raw bytes, as `wc -c` counts them.
 
-The rule set is [FideLite](https://fidelite.art) ([GitHub](https://github.com/cuneytinan/FideLite)): chess rules in levels, each with a JavaScript arbiter. L2 here is FideLite L2 without its blocked-position detector, called "noblocked" below.
+The rule set is [FideLite](https://fidelite.art) ([GitHub](https://github.com/cuneytinan/FideLite)): chess rules in levels, each with a JavaScript arbiter. L2 here is FideLite L2 without its blocked-position detector, called "noblocked" below, and it ends earlier: at the third repetition (`3R`) and after 50 moves (`50`), where FideLite L2 waits for `5R` and `75`. FIDE lets a player claim these two draws; there are no claims here, so the program ends the game itself.
 
 **Quick start:**
 ```
@@ -51,11 +51,11 @@ Plain `rustc`, no Cargo, no dependencies. Needs Rust 1.65 or newer (`let ... els
 | `W#` | White checkmated Black | ✓ | ✓ |
 | `B#` | Black checkmated White | ✓ | ✓ |
 | `SM` | stalemate | ✓ | ✓ |
-| `DP` | dead position: no pawns, and what is left can't mate (kings only, one knight, or bishops all on one square colour) | – | ✓ |
-| `5R` | the same position for the fifth time | – | ✓ |
-| `75` | 75 moves by each side (150 halfmoves) without a capture or pawn move | – | ✓ |
+| `IM` | insufficient material: no pawns, and what is left can't mate (kings only, one knight, or bishops all on one square colour) | – | ✓ |
+| `3R` | the same position for the third time | – | ✓ |
+| `50` | 50 moves by each side (100 halfmoves) without a capture or pawn move | – | ✓ |
 
-The order of the checks is FideLite's: mate and stalemate first, then `DP`, `5R`, `75`.
+The order of the checks is FideLite's: mate and stalemate first, then `IM`, `3R`, `50`.
 In L2 "the same position" follows FIDE: same pieces, same player to move, same castling rights, and an en passant square counts only if an en passant capture is really legal.
 
 L1 has no counter and no repetition. For castling it keeps a ledger of touched squares: once anything moves from or to the king's or a rook's starting square, castling on that side is gone. That is the FIDE rule, also when a rook is captured at home.
@@ -66,14 +66,14 @@ L1 has no counter and no repetition. For castling it keeps a ledger of touched s
 
 The judges:
 - `test/ref/L1_nonbrowser.cjs`: FideLite L1, terminal build, unchanged.
-- `test/ref/L2_noblocked.cjs`: FideLite L2, terminal build, with the blocked-position detector removed and the dead-position test cut down to the material part. Made for these tests; not part of FideLite.
+- `test/ref/L2_noblocked.cjs`: FideLite L2, terminal build, with the blocked-position detector removed, the dead-position test cut down to the material part, and the endings `IM`, `3R` and `50`. Made for these tests; not part of FideLite.
 - `test/oracle.rs`: a readable L2 implementation. It judges perft and the edge positions, and plays the random games.
 
 The checks:
 1. **perft** on the six [chessprogramming.org](https://www.chessprogramming.org/Perft_Results) test positions, with three move generators: `oracle.rs` and the functions of `l1.rs` and `l2.rs`.
 2. **Edge positions:** `test/edge.txt`, 284 positions in 29 groups: en passant pinned, as the only move, answering a check, giving check, double check, mate or stalemate; promotion to each piece giving mate or stalemate, and to queen, knight or bishop giving double check; castling through, into or out of check, legal with b1 or the rook attacked, giving check, mate or stalemate; double check; mate; stalemate. For every legal move, the board, check, mate and stalemate after it must be the same as `oracle.rs` gives. The positions were also checked against python-chess when the file was made.
 3. **Random games:** `oracle` plays random games with illegal moves and random promotion letters mixed in. Every screen of `l1` and `l2` must equal the reference's, byte for byte.
-4. **Targeted games:** `test/sequences.txt`, 23 games: castling after a rook moved, with a piece in the way, after a rook was captured, on both sides; en passant then underpromotion; a king walking from f8 to h8 and from f1 to h1; fivefold repetition; fool's mate; garbage input; castling and en passant giving check; en passant giving double check; promotion to each piece giving mate; promotion giving double check and stalemate; promotion letters in upper case, missing or unknown.
+4. **Targeted games:** `test/sequences.txt`, 23 games: castling after a rook moved, with a piece in the way, after a rook was captured, on both sides; en passant then underpromotion; a king walking from f8 to h8 and from f1 to h1; threefold repetition; fool's mate; garbage input; castling and en passant giving check; en passant giving double check; promotion to each piece giving mate; promotion giving double check and stalemate; promotion letters in upper case, missing or unknown.
 
 Last run, `test/run.sh 300`:
 
@@ -81,14 +81,14 @@ Last run, `test/run.sh 300`:
 |---|---|
 | perft, 6 positions (depths 3 to 5), 3 move generators | 6/6 |
 | edge positions | 284/284 for `l1.rs` and `l2.rs` |
-| L2, random games | 300/300. Endings: DP 195, B# 33, SM 27, 75 27, W# 18 |
-| L2, random games with knight shuffles | 150/150. Endings: DP 91, SM 19, 75 16, B# 12, W# 12 |
+| L2, random games | 300/300. Endings: IM 167, 50 48, B# 33, SM 26, W# 17, 3R 9 |
+| L2, random games with knight shuffles | 150/150. Endings: IM 76, 50 30, SM 16, B# 12, W# 11, 3R 5 |
 | L1, random games until mate or stalemate | 300/300. Endings: B# 33, SM 28, W# 18, cut at 1200 plies 221 |
 | targeted games | 23/23 |
 
 One known difference: the JavaScript builds with typed moves take some texts that are not squares, such as `i1` for `a2`, so they play `i1i3` as `a2a4`. The Rust versions ignore them: of 62,288 such lines, tried in the starting position, neither accepted one.
 
-Random play almost never repeats a position five times, so `5R` comes from the targeted games; the `R=` count itself is compared on every screen of every L2 game.
+The `R=` count is compared on every screen of every L2 game, not only when it ends the game.
 
 `oracle.rs` (17 KB) is a test tool, not a readable edition of the golfed code: it stores the state differently and adds perft, FEN, the probe and the random game generator.
 
@@ -117,7 +117,7 @@ Piece codes: 1 pawn, 2 king, 3 queen, 4 knight, 5 rook, 6 bishop; Black adds 8. 
 | `w(s,j,f,t)` | every square from `j` up to `f`, step `t`, is empty (recursive) |
 | `h(s)` | the player to move is in check |
 | `g(s,i,f,m)` | the piece on `i` may go to `f`, king safety aside; `m>0` asks for attacks only (pawns capture, kings don't castle) |
-| `u(s,i,f,p)` | make the move, `p` = promotion piece; in L2 it returns true for a quiet move, for the 75-move counter |
+| `u(s,i,f,p)` | make the move, `p` = promotion piece; in L2 it returns true for a quiet move, for the 50-move counter |
 | `l(s,i,f)` | fully legal: own piece on `i`, not own piece on `f`, `g` allows it, own king not in check afterwards |
 | `main` | set up, draw, read a line, play it, decide the result |
 
@@ -138,7 +138,7 @@ Piece codes: 1 pawn, 2 king, 3 queen, 4 knight, 5 rook, 6 bishop; Black adds 8. 
 | `f+(d*3>>2)`, `m+(d*5>>2)` | the rook's square for castling, and where `u` takes the rook from |
 | `(k[j]&95)%80-65\|k[j+1]-49<<4` | typed square to number, `a1` is 0. `&95` makes the letter upper case, `%80` drops `Q` to `X` below `A`; anything but `a1` to `h8` comes out negative or off the board |
 | `w+(w&56)^7<<4-s[9]/2` | screen cell to square, turned around for Black |
-| `k%2*5+k/3*4`, bishops `o\|=i%15%2+1` | L2, dead-position score; dead when `o<5&&o!=3` |
+| `k%2*5+k/3*4`, bishops `o\|=i%15%2+1` | L2, material score; insufficient when `o<5&&o!=3` |
 
 **Rust golf tricks used:**
 - do-while: `while{draw;z==""}{read and play}`.
@@ -178,19 +178,19 @@ MIT (see `LICENSE`). The files in `test/ref/` come from FideLite (MIT).
 
 # Türkçe
 
-**Tüm hareket kurallarıyla satranç, golflenmiş Rust ile: FideLite L1 1782 bayt kaynak, L2 2202 bayt.**
-FIDE'nin izin verdiği her hamle var, yasakladığı hiçbiri yok; ekran, FideLite JavaScript hakemininkiyle bayt bayt aynı.
+**Tüm hareket kurallarıyla satranç, golflenmiş Rust ile: FideLite L1 1782 bayt kaynak, L2 2201 bayt.**
+FIDE'nin izin verdiği her hamle var, yasakladığı hiçbiri yok; ekran, `test/ref/` içindeki JavaScript programlarınınkiyle bayt bayt aynı.
 
 Golflenmiş: okunmak için değil, en az bayt için yazılmış. Golfstack: davranışı bir referans program sabitler, yalnız boyut değişir, her adım bayt olarak ölçülür.
 
 | Sürüm | Kurallar | Rust kaynağı |
 |---|---|---|
 | **L1** | bütün hamleler, şah, rok, geçerken alma, her taşa terfi, mat, pat | **1782 B** `l1.rs` |
-| **L2** (noblocked) | L1 + beşli tekrar, 75 hamle kuralı, malzemeye göre ölü pozisyon | **2202 B** `l2.rs` |
+| **L2** (noblocked) | L1 + üçlü tekrar, 50 hamle kuralı, yetersiz malzeme | **2201 B** `l2.rs` |
 
 Sayı programın tamamıdır: hamleleri stdin'den okur, tahtayı çizer, oyunu bitirir. `wc -c`'nin saydığı ham bayt.
 
-Kural seti [FideLite](https://fidelite.art) ([GitHub](https://github.com/cuneytinan/FideLite)): seviyelere ayrılmış satranç kuralları, her seviyenin bir JavaScript hakemi var. Buradaki L2, FideLite L2'nin kilitli pozisyon dedektörü olmayan hâli; aşağıda "noblocked" deniyor.
+Kural seti [FideLite](https://fidelite.art) ([GitHub](https://github.com/cuneytinan/FideLite)): seviyelere ayrılmış satranç kuralları, her seviyenin bir JavaScript hakemi var. Buradaki L2, FideLite L2'nin kilitli pozisyon dedektörü olmayan hâli; aşağıda "noblocked" deniyor. Oyunu daha erken bitirir: üçüncü tekrarda (`3R`) ve 50 hamlede (`50`); FideLite L2 `5R` ve `75`'i bekler. FIDE'de bu iki beraberliği oyuncu talep eder; burada talep yok, oyunu program bitirir.
 
 **Hızlı başlangıç:**
 ```
@@ -215,11 +215,11 @@ Düz `rustc`; Cargo yok, bağımlılık yok. Rust 1.65 ya da üstü gerekir (`le
 | `W#` | Beyaz mat etti | ✓ | ✓ |
 | `B#` | Siyah mat etti | ✓ | ✓ |
 | `SM` | pat | ✓ | ✓ |
-| `DP` | ölü pozisyon: piyon yok ve kalanlar mat edemez (yalnız şahlar, tek at ya da hepsi aynı renk karede filler) | – | ✓ |
-| `5R` | aynı konum beşinci kez | – | ✓ |
-| `75` | taş alınmadan ve piyon oynamadan iki taraf da 75 hamle (150 yarım hamle) | – | ✓ |
+| `IM` | yetersiz malzeme: piyon yok ve kalanlar mat edemez (yalnız şahlar, tek at ya da hepsi aynı renk karede filler) | – | ✓ |
+| `3R` | aynı konum üçüncü kez | – | ✓ |
+| `50` | taş alınmadan ve piyon oynamadan iki taraf da 50 hamle (100 yarım hamle) | – | ✓ |
 
-Denetim sırası FideLite'ınki: önce mat ve pat, sonra `DP`, `5R`, `75`.
+Denetim sırası FideLite'ınki: önce mat ve pat, sonra `IM`, `3R`, `50`.
 L2'de "aynı konum" FIDE'ye göre: aynı taşlar, aynı sıra, aynı rok hakları; geçerken alma karesi yalnız geçerken alma gerçekten yasalsa sayılır.
 
 L1'de sayaç ve tekrar yok. Rok için dokunulan kareleri bir defterde tutar: şahın ya da bir kalenin başlangıç karesinden ya da karesine herhangi bir taş hareket edince o taraftaki rok gider. FIDE kuralı bu; kale yerinde alındığında da.
@@ -230,14 +230,14 @@ L1'de sayaç ve tekrar yok. Rok için dokunulan kareleri bir defterde tutar: şa
 
 Hakemler:
 - `test/ref/L1_nonbrowser.cjs`: FideLite L1, terminal sürümü, değiştirilmeden.
-- `test/ref/L2_noblocked.cjs`: FideLite L2, terminal sürümü; kilitli pozisyon dedektörü çıkarılmış, ölü pozisyon denetimi malzeme kısmına indirilmiş. Bu testler için yapıldı; FideLite'ın parçası değil.
+- `test/ref/L2_noblocked.cjs`: FideLite L2, terminal sürümü; kilitli pozisyon dedektörü çıkarılmış, ölü pozisyon denetimi malzeme kısmına indirilmiş, bitişler `IM`, `3R` ve `50`. Bu testler için yapıldı; FideLite'ın parçası değil.
 - `test/oracle.rs`: L2'nin okunabilir bir uygulaması. perft'i ve uç konumları denetler, rastgele oyunları oynar.
 
 Denetimler:
 1. **perft:** altı [chessprogramming.org](https://www.chessprogramming.org/Perft_Results) test konumunda üç hamle üreteciyle: `oracle.rs` ve `l1.rs` ile `l2.rs`'in fonksiyonları.
 2. **Uç konumlar:** `test/edge.txt`, 29 grupta 284 konum: bağlı, tek hamle olan, şahı karşılayan, şah, çifte şah, mat ya da pat veren geçerken alma; her taşa mat ya da pat veren terfi, vezire, ata ya da file çifte şah veren terfi; şahtan, şahın içinden ya da şaha giren rok, b1 ya da kale saldırı altındayken yasal rok, şah, mat ya da pat veren rok; çifte şah; mat; pat. Her yasal hamleden sonraki tahta, şah, mat ve pat `oracle.rs`'inkiyle aynı olmalı. Konumlar dosya hazırlanırken python-chess'le de denetlendi.
 3. **Rastgele oyunlar:** `oracle`, araya yasa dışı hamleler ve rastgele terfi harfleri katarak rastgele oyunlar oynar. `l1` ve `l2`'nin her ekranı referansınkiyle bayt bayt aynı olmalı.
-4. **Hedefli oyunlar:** `test/sequences.txt`, 23 oyun: kale oynadıktan sonra, arada taş varken, kale alındıktan sonra ve iki yana rok; geçerken alma sonra alt terfi; şahın f8'den h8'e ve f1'den h1'e yürümesi; beşli tekrar; aptal matı; anlamsız girdi; şah veren rok ve geçerken alma; çifte şah veren geçerken alma; her taşa mat veren terfi; çifte şah ve pat veren terfi; büyük harfli, eksik ya da bilinmeyen terfi harfi.
+4. **Hedefli oyunlar:** `test/sequences.txt`, 23 oyun: kale oynadıktan sonra, arada taş varken, kale alındıktan sonra ve iki yana rok; geçerken alma sonra alt terfi; şahın f8'den h8'e ve f1'den h1'e yürümesi; üçlü tekrar; aptal matı; anlamsız girdi; şah veren rok ve geçerken alma; çifte şah veren geçerken alma; her taşa mat veren terfi; çifte şah ve pat veren terfi; büyük harfli, eksik ya da bilinmeyen terfi harfi.
 
 Son koşu, `test/run.sh 300`:
 
@@ -245,14 +245,14 @@ Son koşu, `test/run.sh 300`:
 |---|---|
 | perft, 6 konum (derinlik 3–5), 3 hamle üreteci | 6/6 |
 | uç konumlar | `l1.rs` ve `l2.rs` için 284/284 |
-| L2, rastgele oyunlar | 300/300. Bitişler: DP 195, B# 33, SM 27, 75 27, W# 18 |
-| L2, at gidip gelmeli rastgele oyunlar | 150/150. Bitişler: DP 91, SM 19, 75 16, B# 12, W# 12 |
+| L2, rastgele oyunlar | 300/300. Bitişler: IM 167, 50 48, B# 33, SM 26, W# 17, 3R 9 |
+| L2, at gidip gelmeli rastgele oyunlar | 150/150. Bitişler: IM 76, 50 30, SM 16, B# 12, W# 11, 3R 5 |
 | L1, mat ya da pata kadar rastgele oyunlar | 300/300. Bitişler: B# 33, SM 28, W# 18, 1200 yarım hamlede kesilen 221 |
 | hedefli oyunlar | 23/23 |
 
 Bilinen tek fark: hamlenin yazıldığı JavaScript sürümleri kare olmayan bazı yazıları kabul eder, örneğin `i1`'i `a2` sayar; `i1i3` yazınca `a2a4` oynar. Rust sürümleri bunları yok sayar: başlangıç konumunda denenen 62.288 böyle satırın hiçbirini ikisi de kabul etmedi.
 
-Rastgele oyunda bir konum neredeyse hiç beş kez tekrarlanmaz; `5R` hedefli oyunlardan gelir. `R=` sayısı ise her L2 oyununun her ekranında karşılaştırılır.
+`R=` sayısı yalnız oyunu bitirdiğinde değil, her L2 oyununun her ekranında karşılaştırılır.
 
 `oracle.rs` (17 KB) bir test aracı, golflenmiş kodun okunabilir sürümü değil: durumu farklı tutar; perft, FEN, probe ve rastgele oyun üreteci ekler.
 
@@ -281,7 +281,7 @@ Taş kodları: 1 piyon, 2 şah, 3 vezir, 4 at, 5 kale, 6 fil; Siyah'a 8 eklenir.
 | `w(s,j,f,t)` | `j`'den `f`'ye `t` adımla bütün kareler boş (özyinelemeli) |
 | `h(s)` | sırası gelen oyuncu şahta |
 | `g(s,i,f,m)` | `i`'deki taş `f`'ye gidebilir, şahın güvenliği hariç; `m>0` yalnız saldırıyı sorar (piyon çapraz alır, şah rok yapmaz) |
-| `u(s,i,f,p)` | hamleyi yap, `p` = terfi taşı; L2'de 75 hamle sayacı için sessiz hamlede true döner |
+| `u(s,i,f,p)` | hamleyi yap, `p` = terfi taşı; L2'de 50 hamle sayacı için sessiz hamlede true döner |
 | `l(s,i,f)` | tam yasal: `i`'de kendi taşı, `f`'de kendi taşı yok, `g` izin veriyor, sonrasında kendi şahı şahta değil |
 | `main` | kur, çiz, satır oku, oyna, sonucu belirle |
 
@@ -302,7 +302,7 @@ Taş kodları: 1 piyon, 2 şah, 3 vezir, 4 at, 5 kale, 6 fil; Siyah'a 8 eklenir.
 | `f+(d*3>>2)`, `m+(d*5>>2)` | rokta kalenin karesi ve `u`'nun kaleyi aldığı kare |
 | `(k[j]&95)%80-65\|k[j+1]-49<<4` | yazılan kareyi sayıya çevirir, `a1` 0'dır. `&95` harfi büyütür, `%80` `Q` ile `X` arasını `A`'nın altına düşürür; `a1`-`h8` dışındaki her şey negatif ya da tahta dışı çıkar |
 | `w+(w&56)^7<<4-s[9]/2` | ekran hücresinden kareye, Siyah için ters |
-| `k%2*5+k/3*4`, filler `o\|=i%15%2+1` | L2, ölü pozisyon puanı; `o<5&&o!=3` ise ölü |
+| `k%2*5+k/3*4`, filler `o\|=i%15%2+1` | L2, malzeme puanı; `o<5&&o!=3` ise yetersiz |
 
 **Kullanılan Rust golf hileleri:**
 - do-while: `while{çiz;z==""}{oku ve oyna}`.

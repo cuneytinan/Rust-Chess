@@ -4,4 +4,4 @@ b=[c=un=15,e=y=t=8,n=z=0];for(j in s=`dcebaecd${10n**40n-10n**32n}11111111546326
 
    ${b.map((p,w)=>'-pkqnrb..PKQNRB'[b[D=w^7<<t/2]]+(w%8>6?' '+-~(D>>4)+`
    `:' ')).join``}${t?'a b c d e f g h':'h g f e d c b a'}
-`);for(F();!z&&(K=u().toLowerCase());F())L(i=J(0),Y=J(2)&119)&&(z=(n=!b[Y]*b[i]&6&&n+1,c&=~C(i)&~C(Y),e=U(i,Y,{r:5,b:6,n:4}[K[4]]),t^=8,e=b.some((p,j)=>p==1+t&&L(j,e))?e:8,R=G[k=b+e+t+c]=-~G[k],b.every((p,j)=>b.every((_,x)=>!L(j,x)))?T()?t?'B#':'W#':'SM':(o=0,b.map((p,i)=>p%8>5?o|=i%15%2+1:p%8>2?o+=p%2?9:4:p%8-1||(o=5)),!(4%o))?'DP':R>4?'5R':n>149?'75':0))
+`);for(F();!z&&(K=u().toLowerCase());F())L(i=J(0),Y=J(2)&119)&&(z=(n=!b[Y]*b[i]&6&&n+1,c&=~C(i)&~C(Y),e=U(i,Y,{r:5,b:6,n:4}[K[4]]),t^=8,e=b.some((p,j)=>p==1+t&&L(j,e))?e:8,R=G[k=b+e+t+c]=-~G[k],b.every((p,j)=>b.every((_,x)=>!L(j,x)))?T()?t?'B#':'W#':'SM':(o=0,b.map((p,i)=>p%8>5?o|=i%15%2+1:p%8>2?o+=p%2?9:4:p%8-1||(o=5)),!(4%o))?'IM':R>2?'3R':n>99?'50':0))

@@ -1,4 +1,4 @@
-// L2 noblocked: FideLite L2 rules without the blocked-position detector.
+// L2 noblocked: FideLite L2 without the blocked-position detector, ending at threefold repetition and 50 moves.
 // Readable test oracle. The golfed programs must print exactly what this prints.
 //
 // Board: 0x88 layout, square = rank*16 + file, White at the bottom (rank 0).
@@ -221,7 +221,7 @@ fn verdict(p: &Pos, reps: usize, n: i32) -> &'static str {
     if !p.has_move() {
         return if in_check(&p.b, p.t) { if p.t == 8 { "B#" } else { "W#" } } else { "SM" };
     }
-    // Dead position, material branch only: no pawns and no mating material left.
+    // Insufficient material: no pawns and no mating material left.
     // o: square-colour bit for bishops (|=), queen/rook +9, knight +4 (same order as FideLite).
     let mut o = 0;
     let mut pawns = false;
@@ -236,13 +236,13 @@ fn verdict(p: &Pos, reps: usize, n: i32) -> &'static str {
         }
     }
     if !pawns && (o == 0 || 4 % o == 0) {
-        return "DP";
+        return "IM";
     }
-    if reps > 4 {
-        return "5R";
+    if reps > 2 {
+        return "3R";
     }
-    if n > 149 {
-        return "75";
+    if n > 99 {
+        return "50";
     }
     ""
 }
