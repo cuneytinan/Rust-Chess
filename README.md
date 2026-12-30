@@ -5,14 +5,12 @@ Every move FIDE allows, no move it forbids, and the same screen, byte for byte, 
 
 Golfed means written for the fewest bytes, not for reading. Golfstack: the behaviour is pinned by a reference program, only the size may move, and every step is measured in bytes.
 
-| Version | Rules | Rust source | WebAssembly engine |
-|---|---|---|---|
-| **L1** | all moves, check, castling, en passant, promotion to any piece, mate, stalemate | **1782 B** `l1.rs` | **1490 B** `wasm/l1.wasm` |
-| **L2** (noblocked) | L1 + fivefold repetition, 75-move rule, dead position by material | **2202 B** `l2.rs` | **2151 B** `wasm/l2.wasm` |
+| Version | Rules | Rust source |
+|---|---|---|
+| **L1** | all moves, check, castling, en passant, promotion to any piece, mate, stalemate | **1782 B** `l1.rs` |
+| **L2** (noblocked) | L1 + fivefold repetition, 75-move rule, dead position by material | **2202 B** `l2.rs` |
 
-What the columns mean:
-- **Rust source:** the whole program. It reads moves from stdin, draws the board and ends the game. This is the number the project is about: raw bytes, as `wc -c` counts them.
-- **WebAssembly engine:** only the rules, compiled from `wasm/l1.rs` and `wasm/l2.rs` (written out, not golfed). No input and no drawing: `wasm/shell.cjs` does that and is not counted. The two columns measure different things, so don't compare them with each other.
+The number is the whole program: it reads moves from stdin, draws the board and ends the game. Raw bytes, as `wc -c` counts them.
 
 The rule set is [FideLite](https://fidelite.art) ([GitHub](https://github.com/cuneytinan/FideLite)): chess rules in levels, each with a JavaScript arbiter. L2 here is FideLite L2 without its blocked-position detector, called "noblocked" below.
 
@@ -64,7 +62,7 @@ L1 has no counter and no repetition. For castling it keeps a ledger of touched s
 
 ## Verification
 
-`test/run.sh [games]` needs `rustc` and `node`. It builds `l1.rs`, `l2.rs` and `test/oracle.rs`, and two test builds in which `main()` of `l1.rs` and `l2.rs` is replaced by `test/probe.rs` (the engine functions stay unchanged). The committed `.wasm` files are used as they are.
+`test/run.sh [games]` needs `rustc` and `node`. It builds `l1.rs`, `l2.rs` and `test/oracle.rs`, and two test builds in which `main()` of `l1.rs` and `l2.rs` is replaced by `test/probe.rs` (the engine functions stay unchanged).
 
 The judges:
 - `test/ref/L1_nonbrowser.cjs`: FideLite L1, terminal build, unchanged.
@@ -74,7 +72,7 @@ The judges:
 The checks:
 1. **perft** on the six [chessprogramming.org](https://www.chessprogramming.org/Perft_Results) test positions, with three move generators: `oracle.rs` and the functions of `l1.rs` and `l2.rs`.
 2. **Edge positions:** `test/edge.txt`, 284 positions in 29 groups: en passant pinned, as the only move, answering a check, giving check, double check, mate or stalemate; promotion to each piece giving mate or stalemate, and to queen, knight or bishop giving double check; castling through, into or out of check, legal with b1 or the rook attacked, giving check, mate or stalemate; double check; mate; stalemate. For every legal move, the board, check, mate and stalemate after it must be the same as `oracle.rs` gives. The positions were also checked against python-chess when the file was made.
-3. **Random games:** `oracle` plays random games with illegal moves and random promotion letters mixed in. Every screen of `l1`, `l2`, `l1.wasm` and `l2.wasm` must equal the reference's, byte for byte.
+3. **Random games:** `oracle` plays random games with illegal moves and random promotion letters mixed in. Every screen of `l1` and `l2` must equal the reference's, byte for byte.
 4. **Targeted games:** `test/sequences.txt`, 23 games: castling after a rook moved, with a piece in the way, after a rook was captured, on both sides; en passant then underpromotion; a king walking from f8 to h8 and from f1 to h1; fivefold repetition; fool's mate; garbage input; castling and en passant giving check; en passant giving double check; promotion to each piece giving mate; promotion giving double check and stalemate; promotion letters in upper case, missing or unknown.
 
 Last run, `test/run.sh 300`:
@@ -83,9 +81,9 @@ Last run, `test/run.sh 300`:
 |---|---|
 | perft, 6 positions (depths 3 to 5), 3 move generators | 6/6 |
 | edge positions | 284/284 for `l1.rs` and `l2.rs` |
-| L2, random games | 300/300 for `l2` and `l2.wasm`. Endings: DP 195, B# 33, SM 27, 75 27, W# 18 |
-| L2, random games with knight shuffles | 150/150 for both. Endings: DP 91, SM 19, 75 16, B# 12, W# 12 |
-| L1, random games until mate or stalemate | 300/300 for `l1` and `l1.wasm`. Endings: B# 33, SM 28, W# 18, cut at 1200 plies 221 |
+| L2, random games | 300/300. Endings: DP 195, B# 33, SM 27, 75 27, W# 18 |
+| L2, random games with knight shuffles | 150/150. Endings: DP 91, SM 19, 75 16, B# 12, W# 12 |
+| L1, random games until mate or stalemate | 300/300. Endings: B# 33, SM 28, W# 18, cut at 1200 plies 221 |
 | targeted games | 23/23 |
 
 Random play almost never repeats a position five times, so `5R` comes from the targeted games; the `R=` count itself is compared on every screen of every L2 game.
@@ -164,33 +162,6 @@ Piece codes: 1 pawn, 2 king, 3 queen, 4 knight, 5 rook, 6 bishop; Black adds 8. 
 
 **A bug found on the way.** L1 used a 248-cell array at first. A king walking from f8 to h8 (an ordinary king move) was also tried as castling, the castling test read cell 248, and the program panicked. The array has 249 cells now, at the same byte count, and the `king-to-h8-from-f8` game keeps it fixed.
 
-## The WebAssembly engines
-
-`wasm/l1.rs` and `wasm/l2.rs` hold the same logic as the golfed programs, written out as `#![no_std]` libraries. Reads go through `get_unchecked` and writes through raw pointers, so bounds checks and their panic code are left out. The L2 engine keeps its repetition history in a fixed buffer, only since the last capture or pawn move (at most 151 positions).
-
-| Export | L1 | L2 |
-|---|---|---|
-| `n()` | new game | new game |
-| `b(i)` | read cell `i`: board 0 to 119, player to move at 9 | same, player to move at 129 |
-| `c()` | 1 if the player to move is in check | same |
-| `z(k)` | – | `z(0)` halfmove counter, `z(1)` repetition count |
-| `m(from,to,promo)` | 0 illegal, 1 game goes on, 2 mate, 3 stalemate | also 4 dead position, 5 fivefold, 6 75-move rule |
-
-Squares are 0x88 numbers (rank * 16 + file): `e2` is 20, `e4` is 52. Promotion: 3 queen, 4 knight, 5 rook, 6 bishop. Board cells use the piece codes above, Black + 8.
-
-```js
-const x = (await WebAssembly.instantiate(bytes)).instance.exports;
-x.n();
-x.m(20, 52, 3); // e2e4, returns 1
-```
-
-Play in a terminal: `node wasm/shell.cjs wasm/l2.wasm`.
-Build: `rustup target add wasm32-unknown-unknown`, then `wasm/build.sh`.
-
-**About the wasm sizes.** They were measured with rustc 1.97.0 and a `core` library built from the 1.97.0 sources (`RUSTC_BOOTSTRAP=1 SYSROOT=<dir> wasm/build.sh`). The official prebuilt target may give slightly different numbers. No `wasm-opt` pass was used.
-
-**Why the source is the main number.** Nothing in the `.wasm` bytes says they came from Rust (symbols and the producers section are stripped), and the same engine could be compiled from C or Zig. The claim lives in the `.rs` files.
-
 ## Logo
 
 `logo.html` is the logo in 173 bytes of HTML: a toothed ring around an R, a homage to the Rust logo, drawn from scratch.
@@ -210,14 +181,12 @@ FIDE'nin izin verdiği her hamle var, yasakladığı hiçbiri yok; ekran, FideLi
 
 Golflenmiş: okunmak için değil, en az bayt için yazılmış. Golfstack: davranışı bir referans program sabitler, yalnız boyut değişir, her adım bayt olarak ölçülür.
 
-| Sürüm | Kurallar | Rust kaynağı | WebAssembly motoru |
-|---|---|---|---|
-| **L1** | bütün hamleler, şah, rok, geçerken alma, her taşa terfi, mat, pat | **1782 B** `l1.rs` | **1490 B** `wasm/l1.wasm` |
-| **L2** (noblocked) | L1 + beşli tekrar, 75 hamle kuralı, malzemeye göre ölü pozisyon | **2202 B** `l2.rs` | **2151 B** `wasm/l2.wasm` |
+| Sürüm | Kurallar | Rust kaynağı |
+|---|---|---|
+| **L1** | bütün hamleler, şah, rok, geçerken alma, her taşa terfi, mat, pat | **1782 B** `l1.rs` |
+| **L2** (noblocked) | L1 + beşli tekrar, 75 hamle kuralı, malzemeye göre ölü pozisyon | **2202 B** `l2.rs` |
 
-Sütunlar:
-- **Rust kaynağı:** programın tamamı. Hamleleri stdin'den okur, tahtayı çizer, oyunu bitirir. Projenin asıl ölçüsü bu: `wc -c`'nin saydığı ham bayt.
-- **WebAssembly motoru:** yalnız kurallar; `wasm/l1.rs` ve `wasm/l2.rs`'ten derlenir (açık yazılmış, golflenmemiş). Girdi ve çizim yok: onları `wasm/shell.cjs` yapar ve sayılmaz. İki sütun farklı şeyleri ölçer, birbiriyle kıyaslanmamalı.
+Sayı programın tamamıdır: hamleleri stdin'den okur, tahtayı çizer, oyunu bitirir. `wc -c`'nin saydığı ham bayt.
 
 Kural seti [FideLite](https://fidelite.art) ([GitHub](https://github.com/cuneytinan/FideLite)): seviyelere ayrılmış satranç kuralları, her seviyenin bir JavaScript hakemi var. Buradaki L2, FideLite L2'nin kilitli pozisyon dedektörü olmayan hâli; aşağıda "noblocked" deniyor.
 
@@ -255,7 +224,7 @@ L1'de sayaç ve tekrar yok. Rok için dokunulan kareleri bir defterde tutar: şa
 
 ## Doğrulama
 
-`test/run.sh [oyun sayısı]` için `rustc` ve `node` gerekir. `l1.rs`, `l2.rs` ve `test/oracle.rs`'i derler; ayrıca `l1.rs` ile `l2.rs`'in `main()`'inin yerine `test/probe.rs` konmuş iki test derlemesi yapar (motor fonksiyonları değişmez). Depodaki `.wasm` dosyaları olduğu gibi kullanılır.
+`test/run.sh [oyun sayısı]` için `rustc` ve `node` gerekir. `l1.rs`, `l2.rs` ve `test/oracle.rs`'i derler; ayrıca `l1.rs` ile `l2.rs`'in `main()`'inin yerine `test/probe.rs` konmuş iki test derlemesi yapar (motor fonksiyonları değişmez).
 
 Hakemler:
 - `test/ref/L1_nonbrowser.cjs`: FideLite L1, terminal sürümü, değiştirilmeden.
@@ -265,7 +234,7 @@ Hakemler:
 Denetimler:
 1. **perft:** altı [chessprogramming.org](https://www.chessprogramming.org/Perft_Results) test konumunda üç hamle üreteciyle: `oracle.rs` ve `l1.rs` ile `l2.rs`'in fonksiyonları.
 2. **Uç konumlar:** `test/edge.txt`, 29 grupta 284 konum: bağlı, tek hamle olan, şahı karşılayan, şah, çifte şah, mat ya da pat veren geçerken alma; her taşa mat ya da pat veren terfi, vezire, ata ya da file çifte şah veren terfi; şahtan, şahın içinden ya da şaha giren rok, b1 ya da kale saldırı altındayken yasal rok, şah, mat ya da pat veren rok; çifte şah; mat; pat. Her yasal hamleden sonraki tahta, şah, mat ve pat `oracle.rs`'inkiyle aynı olmalı. Konumlar dosya hazırlanırken python-chess'le de denetlendi.
-3. **Rastgele oyunlar:** `oracle`, araya yasa dışı hamleler ve rastgele terfi harfleri katarak rastgele oyunlar oynar. `l1`, `l2`, `l1.wasm` ve `l2.wasm`'ın her ekranı referansınkiyle bayt bayt aynı olmalı.
+3. **Rastgele oyunlar:** `oracle`, araya yasa dışı hamleler ve rastgele terfi harfleri katarak rastgele oyunlar oynar. `l1` ve `l2`'nin her ekranı referansınkiyle bayt bayt aynı olmalı.
 4. **Hedefli oyunlar:** `test/sequences.txt`, 23 oyun: kale oynadıktan sonra, arada taş varken, kale alındıktan sonra ve iki yana rok; geçerken alma sonra alt terfi; şahın f8'den h8'e ve f1'den h1'e yürümesi; beşli tekrar; aptal matı; anlamsız girdi; şah veren rok ve geçerken alma; çifte şah veren geçerken alma; her taşa mat veren terfi; çifte şah ve pat veren terfi; büyük harfli, eksik ya da bilinmeyen terfi harfi.
 
 Son koşu, `test/run.sh 300`:
@@ -274,9 +243,9 @@ Son koşu, `test/run.sh 300`:
 |---|---|
 | perft, 6 konum (derinlik 3–5), 3 hamle üreteci | 6/6 |
 | uç konumlar | `l1.rs` ve `l2.rs` için 284/284 |
-| L2, rastgele oyunlar | `l2` ve `l2.wasm` için 300/300. Bitişler: DP 195, B# 33, SM 27, 75 27, W# 18 |
-| L2, at gidip gelmeli rastgele oyunlar | ikisi için 150/150. Bitişler: DP 91, SM 19, 75 16, B# 12, W# 12 |
-| L1, mat ya da pata kadar rastgele oyunlar | `l1` ve `l1.wasm` için 300/300. Bitişler: B# 33, SM 28, W# 18, 1200 yarım hamlede kesilen 221 |
+| L2, rastgele oyunlar | 300/300. Bitişler: DP 195, B# 33, SM 27, 75 27, W# 18 |
+| L2, at gidip gelmeli rastgele oyunlar | 150/150. Bitişler: DP 91, SM 19, 75 16, B# 12, W# 12 |
+| L1, mat ya da pata kadar rastgele oyunlar | 300/300. Bitişler: B# 33, SM 28, W# 18, 1200 yarım hamlede kesilen 221 |
 | hedefli oyunlar | 23/23 |
 
 Rastgele oyunda bir konum neredeyse hiç beş kez tekrarlanmaz; `5R` hedefli oyunlardan gelir. `R=` sayısı ise her L2 oyununun her ekranında karşılaştırılır.
@@ -354,27 +323,6 @@ Taş kodları: 1 piyon, 2 şah, 3 vezir, 4 at, 5 kale, 6 fil; Siyah'a 8 eklenir.
 **Önce boyut, sonra hız.** Her hamleden sonra program, yasal hamle kaldı mı diye 120 x 120 kare çiftinin hepsini dener ve her şah denetimi tahtayı yeniden tarar. İlke olarak yavaş; tek klavyede iki kişi için anında.
 
 **Yolda bulunan bir hata.** L1 önce 248 hücrelik dizi kullanıyordu. f8'den h8'e yürüyen şah (sıradan bir şah hamlesi) rok olarak da deneniyor, rok denetimi 248. hücreyi okuyor ve program panik yapıyordu. Dizi şimdi aynı bayt sayısıyla 249 hücre; `king-to-h8-from-f8` oyunu bunu sabit tutuyor.
-
-## WebAssembly motorları
-
-`wasm/l1.rs` ve `wasm/l2.rs`, golflenmiş programlarla aynı mantığı `#![no_std]` kütüphaneleri olarak açık yazılmış hâliyle tutar. Okumalar `get_unchecked`, yazmalar ham işaretçilerle yapılır; sınır denetimleri ve panik kodları dışarıda kalır. L2 motoru tekrar geçmişini sabit bir tamponda, yalnız son taş alma ya da piyon hamlesinden beri tutar (en fazla 151 konum).
-
-| Dışa aktarılan | L1 | L2 |
-|---|---|---|
-| `n()` | yeni oyun | yeni oyun |
-| `b(i)` | `i` hücresini oku: tahta 0–119, sıra 9'da | aynı, sıra 129'da |
-| `c()` | sırası gelen oyuncu şahtaysa 1 | aynı |
-| `z(k)` | – | `z(0)` yarım hamle sayacı, `z(1)` tekrar sayısı |
-| `m(nereden,nereye,terfi)` | 0 yasa dışı, 1 oyun sürüyor, 2 mat, 3 pat | ayrıca 4 ölü pozisyon, 5 beşli tekrar, 6 75 hamle kuralı |
-
-Kareler 0x88 numaraları (sıra * 16 + sütun): `e2` 20, `e4` 52. Terfi: 3 vezir, 4 at, 5 kale, 6 fil. Tahta hücreleri yukarıdaki taş kodlarını kullanır, Siyah + 8. Örnek kod yukarıda.
-
-Terminalde oynamak: `node wasm/shell.cjs wasm/l2.wasm`.
-Derlemek: `rustup target add wasm32-unknown-unknown`, sonra `wasm/build.sh`.
-
-**Wasm boyutları.** rustc 1.97.0 ve 1.97.0 kaynaklarından derlenmiş bir `core` ile ölçüldü (`RUSTC_BOOTSTRAP=1 SYSROOT=<dizin> wasm/build.sh`). Resmi hazır hedef birkaç bayt farklı sonuç verebilir. `wasm-opt` kullanılmadı.
-
-**Asıl ölçü neden kaynak.** `.wasm` baytlarında Rust'tan geldiklerini gösteren bir şey yok (semboller ve producers bölümü çıkarıldı); aynı motor C ya da Zig'den de derlenebilir. İddia `.rs` dosyalarında.
 
 ## Logo
 

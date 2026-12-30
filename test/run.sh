@@ -1,8 +1,7 @@
 #!/bin/bash
-# Checks all four versions against the FideLite JavaScript references,
+# Checks l1.rs and l2.rs against the FideLite JavaScript references,
 # and the move generators of l1.rs and l2.rs against oracle.rs.
 # Needs rustc and node. Usage: test/run.sh [games]   (default 100)
-# The .wasm files are tested as committed; building them is not needed.
 set -u
 cd "$(dirname "$0")"
 N=${1:-100}
@@ -22,7 +21,6 @@ done
 run() { # run <version> < moves
   case $1 in
     l1|l2) "$B/$1" ;;
-    l1.wasm|l2.wasm) node ../wasm/shell.cjs "../wasm/$1" ;;
     js1) node ref/L1_nonbrowser.cjs ;;
     js2) node ref/L2_noblocked.cjs ;;
   esac
@@ -71,19 +69,19 @@ games() {
   printf '  endings: '; for v in "${!ends[@]}"; do printf '%s=%s ' "$v" "${ends[$v]}"; done; echo
 }
 
-echo "L2 random games (mode 0):"; games js2 0 "$N" l2 l2.wasm
-echo "L2 random games with knight shuffles (mode 1):"; games js2 1 $((N / 2)) l2 l2.wasm
-echo "L1 random games to mate or stalemate (mode 2):"; games js1 2 "$N" l1 l1.wasm
+echo "L2 random games (mode 0):"; games js2 0 "$N" l2
+echo "L2 random games with knight shuffles (mode 1):"; games js2 1 $((N / 2)) l2
+echo "L1 random games to mate or stalemate (mode 2):"; games js1 2 "$N" l1
 
 echo "targeted games (sequences.txt):"
 while read -r name moves; do
   case $name in ''|'#'*) continue ;; esac
   printf '%b' "${moves// /\\n}\n" > "$B/moves"
   bad=0
-  for p in "l2 l2.wasm js2" "l1 l1.wasm js1"; do
+  for p in "l2 js2" "l1 js1"; do
     set -- $p
-    run "$3" < "$B/moves" > "$B/want"
-    for v in "$1" "$2"; do run "$v" < "$B/moves" | cmp -s - "$B/want" || { echo "  FAIL $v $name"; bad=1; fail=1; }; done
+    run "$2" < "$B/moves" > "$B/want"
+    run "$1" < "$B/moves" | cmp -s - "$B/want" || { echo "  FAIL $1 $name"; bad=1; fail=1; }
   done
   [ $bad = 0 ] && echo "  ok   $name"
 done < sequences.txt
